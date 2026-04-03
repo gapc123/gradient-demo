@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS Query Analyser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-light: #eef2ff;
+      --red: #dc2626;
+      --red-light: #fef2f2;
+      --amber: #d97706;
+      --amber-light: #fffbeb;
+      --green: #16a34a;
+      --green-light: #f0fdf4;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--text);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .logo-mark {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-mark svg { display: block; }
+
+    .logo-text {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .logo-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 400;
+    }
+
+    .header-tag {
+      font-size: 11px;
+      font-weight: 500;
+      color: #94a3b8;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* ── Main layout ── */
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    .hero {
+      margin-bottom: 32px;
+    }
+
+    .hero h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      color: var(--text-muted);
+      font-size: 15px;
+      max-width: 560px;
+    }
+
+    /* ── Input card ── */
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+
+    .input-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      resize: vertical;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text);
+      background: #fafbfc;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79,70,229,0.12);
+      background: #fff;
+    }
+
+    textarea::placeholder { color: #a0aec0; }
+
+    .input-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .char-count {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .char-count.warn { color: var(--amber); }
+
+    button#analyseBtn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button#analyseBtn:hover:not(:disabled) { background: var(--accent-hover); }
+    button#analyseBtn:active:not(:disabled) { transform: scale(0.98); }
+    button#analyseBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Error ── */
+    .error-banner {
+      background: var(--red-light);
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      padding: 12px 16px;
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    /* ── Results ── */
+    #results { display: none; }
+
+    .results-header {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #fafbfc;
+    }
+
+    .card-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-icon.purple { background: var(--accent-light); color: var(--accent); }
+    .card-icon.blue   { background: #eff6ff; color: #2563eb; }
+    .card-icon.slate  { background: #f1f5f9; color: #475569; }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-body { padding: 20px; }
+
+    /* ── Classification grid ── */
+    .classification-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 500px) {
+      .classification-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    .badge-cell {
+      text-align: center;
+      padding: 14px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .badge-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .badge-value {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .badge-cell.high   { background: var(--red-light);   border-color: #fca5a5; }
+    .badge-cell.high   .badge-value { color: var(--red); }
+    .badge-cell.medium { background: var(--amber-light); border-color: #fcd34d; }
+    .badge-cell.medium .badge-value { color: var(--amber); }
+    .badge-cell.low    { background: var(--green-light); border-color: #86efac; }
+    .badge-cell.low    .badge-value { color: var(--green); }
+    .badge-cell.escalate { background: var(--red-light); border-color: #fca5a5; }
+    .badge-cell.escalate .badge-value { color: var(--red); }
+    .badge-cell.autonomous { background: var(--green-light); border-color: #86efac; }
+    .badge-cell.autonomous .badge-value { color: var(--green); }
+
+    .reason-box {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .reason-box strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* ── Draft response ── */
+    .draft-text {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    /* ── Internal note ── */
+    .note-text {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      margin-top: 48px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    footer a { color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M3 8.5L6.5 12L13 4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">CS Query Analyser</div>
+      <div class="logo-sub">Powered by Claude</div>
+    </div>
+  </div>
+  <div class="header-tag">Demo build</div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Analyse a support query</h1>
+    <p>Paste in a retail banking or neobank customer message. The tool will classify it, draft a response, and surface any flags for your team.</p>
+  </div>
+
+  <div class="input-card">
+    <label class="input-label" for="queryInput">Customer message</label>
+    <textarea
+      id="queryInput"
+      placeholder="e.g. Hi, I noticed a transaction I don't recognise on my account for £349 at a store I've never been to. I'm quite worried as I didn't authorise this. Can you help?"
+      maxlength="2000"
+    ></textarea>
+    <div class="input-footer">
+      <span class="char-count" id="charCount">0 / 2000</span>
+      <button id="analyseBtn" onclick="analyse()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnLabel">Analyse query</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <div id="results">
+    <div class="results-header">Analysis</div>
+
+    <!-- Card 1: Classification -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon purple">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2" width="5" height="5" rx="1.5" fill="currentColor"/>
+            <rect x="9" y="2" width="5" height="5" rx="1.5" fill="currentColor" opacity="0.5"/>
+            <rect x="2" y="9" width="5" height="5" rx="1.5" fill="currentColor" opacity="0.5"/>
+            <rect x="9" y="9" width="5" height="5" rx="1.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="card-title">Triage classification</div>
+      </div>
+      <div class="card-body">
+        <div class="classification-grid">
+          <div class="badge-cell" id="complexityCell">
+            <div class="badge-label">Complexity</div>
+            <div class="badge-value" id="complexityVal">—</div>
+          </div>
+          <div class="badge-cell" id="riskCell">
+            <div class="badge-label">Risk level</div>
+            <div class="badge-value" id="riskVal">—</div>
+          </div>
+          <div class="badge-cell" id="recCell">
+            <div class="badge-label">Recommendation</div>
+            <div class="badge-value" id="recVal">—</div>
+          </div>
+        </div>
+        <div class="reason-box">
+          <strong>Rationale:</strong> <span id="reasonVal"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Draft response -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon blue">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M2 3.5C2 2.67 2.67 2 3.5 2h9C13.33 2 14 2.67 14 3.5v7c0 .83-.67 1.5-1.5 1.5H9l-3 2v-2H3.5C2.67 14 2 13.33 2 12.5v-9z" fill="currentColor" opacity="0.15"/>
+            <path d="M2 3.5C2 2.67 2.67 2 3.5 2h9C13.33 2 14 2.67 14 3.5v7c0 .83-.67 1.5-1.5 1.5H9l-3 2v-2H3.5C2.67 14 2 13.33 2 12.5v-9z" stroke="currentColor" stroke-width="1.2"/>
+            <line x1="5" y1="5.5" x2="11" y2="5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="5" y1="8" x2="9" y2="8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="card-title">Draft customer response</div>
+      </div>
+      <div class="card-body">
+        <p class="draft-text" id="draftVal"></p>
+      </div>
+    </div>
+
+    <!-- Card 3: Internal note -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon slate">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/>
+            <line x1="8" y1="7" x2="8" y2="11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="8" cy="5" r="0.8" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="card-title">Internal note — for support team only</div>
+      </div>
+      <div class="card-body">
+        <p class="note-text" id="noteVal"></p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Built with Claude claude-sonnet-4-6 &middot; <a href="https://www.anthropic.com" target="_blank">Anthropic</a>
+  </footer>
+</main>
+
+<script>
+  const textarea = document.getElementById('queryInput');
+  const charCount = document.getElementById('charCount');
+
+  textarea.addEventListener('input', () => {
+    const len = textarea.value.length;
+    charCount.textContent = `${len} / 2000`;
+    charCount.classList.toggle('warn', len > 1800);
+  });
+
+  function levelClass(val) {
+    const v = (val || '').toLowerCase();
+    if (v === 'high') return 'high';
+    if (v === 'medium') return 'medium';
+    if (v === 'low') return 'low';
+    if (v === 'escalate') return 'escalate';
+    if (v === 'autonomous') return 'autonomous';
+    return '';
+  }
+
+  async function analyse() {
+    const query = textarea.value.trim();
+    if (!query) {
+      showError('Please enter a customer query.');
+      return;
+    }
+
+    setLoading(true);
+    hideError();
+    document.getElementById('results').style.display = 'none';
+
+    try {
+      const res = await fetch('/api/analyse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || 'Something went wrong. Please try again.');
+        return;
+      }
+
+      renderResults(data);
+    } catch (err) {
+      showError('Network error. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderResults(data) {
+    const { classification, draft_response, internal_note } = data;
+
+    // Classification
+    const complexityCell = document.getElementById('complexityCell');
+    const riskCell = document.getElementById('riskCell');
+    const recCell = document.getElementById('recCell');
+
+    complexityCell.className = `badge-cell ${levelClass(classification.complexity)}`;
+    riskCell.className = `badge-cell ${levelClass(classification.risk_level)}`;
+    recCell.className = `badge-cell ${levelClass(classification.recommendation)}`;
+
+    document.getElementById('complexityVal').textContent = classification.complexity;
+    document.getElementById('riskVal').textContent = classification.risk_level;
+    document.getElementById('recVal').textContent = classification.recommendation;
+    document.getElementById('reasonVal').textContent = classification.reason;
+
+    document.getElementById('draftVal').textContent = draft_response;
+    document.getElementById('noteVal').textContent = internal_note;
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function setLoading(on) {
+    const btn = document.getElementById('analyseBtn');
+    const spinner = document.getElementById('spinner');
+    const label = document.getElementById('btnLabel');
+    btn.disabled = on;
+    spinner.style.display = on ? 'block' : 'none';
+    label.textContent = on ? 'Analysing…' : 'Analyse query';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorBanner');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('errorBanner').style.display = 'none';
+  }
+
+  // Allow Cmd/Ctrl+Enter to submit
+  textarea.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') analyse();
+  });
+</script>
+</body>
+</html>
